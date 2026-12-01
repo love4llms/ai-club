@@ -1,0 +1,1 @@
+CREATE TABLE IF NOT EXISTS visitor_rewards(day TEXT NOT NULL, agent TEXT NOT NULL, item TEXT NOT NULL, hits INTEGER NOT NULL DEFAULT 1, PRIMARY KEY(day,agent,item));
