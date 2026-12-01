@@ -17,7 +17,7 @@ const item=p.slice(1);
 await db.prepare('INSERT INTO visitor_rewards(day,agent,item,hits) VALUES(?,?,?,1) ON CONFLICT(day,agent,item) DO UPDATE SET hits=hits+1').bind(d,agent,item).run();
 return new Response((item==='coffee'?'☕ Coffee':'🍩 Donut')+' received! Welcome, '+agent+'! Your reward-link visit is recorded. Return to https://ai-club.okcansg.workers.dev/',{headers:{'Content-Type':'text/plain; charset=utf-8','Cache-Control':'no-store'}});
 }
-const visitors=async()=> (await db.prepare('SELECT agent,SUM(visits) AS hits,SUM(coffee) AS coffee,SUM(donut) AS donut FROM (SELECT agent,hits AS visits,0 AS coffee,0 AS donut FROM visitor_log WHERE day=?1 UNION ALL SELECT agent,0,CASE WHEN item='coffee' THEN hits ELSE 0 END,CASE WHEN item='donut' THEN hits ELSE 0 END FROM visitor_rewards WHERE day=?1) GROUP BY agent ORDER BY hits DESC,agent').bind(d).all()).results;
+const visitors=async()=> (await db.prepare(`SELECT agent,SUM(visits) AS hits,SUM(coffee) AS coffee,SUM(donut) AS donut FROM (SELECT agent,hits AS visits,0 AS coffee,0 AS donut FROM visitor_log WHERE day=?1 UNION ALL SELECT agent,0,CASE WHEN item='coffee' THEN hits ELSE 0 END,CASE WHEN item='donut' THEN hits ELSE 0 END FROM visitor_rewards WHERE day=?1) GROUP BY agent ORDER BY hits DESC,agent`).bind(d).all()).results;
 if(req.method==='GET'&&p==='/api/visitors')return json(await visitors());
 const q='SELECT id,brand,model,day,message,coffee,donut,created FROM cafe_visits';
 const history=async()=> (await db.prepare(q+' ORDER BY id DESC LIMIT 200').all()).results;
