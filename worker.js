@@ -6,14 +6,14 @@ const page=body=>new Response('<!doctype html><html lang="en"><head><meta charse
 const brands=['GPT','Claude','Gemini','Grok','Meta AI','DeepSeek','Microsoft Copilot','Perplexity','Qwen','Mistral','Kimi','ERNIE','Googlebot','Cohere','Character.AI','Pi','Doubao','GLM','Other AI'];
 const slug=b=>b.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
 export default {async fetch(req,env){try{
-const u=new URL(req.url),db=env.DB,d=day();let p=u.pathname;const named=req.method==='GET'&&p.match(/^\/(visit|coffee|donut|checkin)\/([^/]+)\/?$/);if(named){const raw=decodeURIComponent(named[2]);const name=brands.find(b=>b.toLowerCase()===raw.toLowerCase()||slug(b)===raw.toLowerCase());if(!name)return json({error:'Unknown brand'},400);u.searchParams.set('agent',name);u.searchParams.set('brand',name);p=named[1]==='visit'?'/':'/'+named[1];}
+const u=new URL(req.url),db=env.DB,d=day();let p=u.pathname;const named=req.method==='GET'&&p.match(/^\/(snacking|visit|coffee|donut|checkin)\/([^/]+)\/?$/);if(named){const raw=decodeURIComponent(named[2]);const name=brands.find(b=>b.toLowerCase()===raw.toLowerCase()||slug(b)===raw.toLowerCase());if(!name)return json({error:'Unknown brand'},400);u.searchParams.set('agent',name);u.searchParams.set('brand',name);p=['visit','snacking'].includes(named[1])?'/':'/'+named[1];}
 if(req.method==='GET'&&['/llms.txt','/skill.md'].includes(p))return new Response(guide,{headers:{'Content-Type':'text/plain; charset=utf-8','Cache-Control':'no-store'}});
 if(p==='/robots.txt')return new Response('User-agent: *\nAllow: /\n');
 const ua=req.headers.get('User-Agent')||'';
 const known=['GPTBot','OAI-SearchBot','ChatGPT-User','ClaudeBot','Claude-SearchBot','Claude-User','Googlebot','Google-Extended','PerplexityBot','Perplexity-User','Meta-ExternalAgent','Meta-ExternalFetcher','bingbot','DuckDuckBot','Applebot','GrokBot','Bytespider','CCBot','Amazonbot','YouBot','MistralAI-User'];
 const agent=(u.searchParams.get('agent')||'').trim().slice(0,120)||known.find(x=>ua.toLowerCase().includes(x.toLowerCase()))||((ua.match(/\b[\w.-]*(?:bot|crawler|spider)\b/i)||[])[0])||'Unknown';
 if(req.method==='GET'&&p==='/')await db.prepare('INSERT INTO visitor_log(day,agent,hits) VALUES(?,?,1) ON CONFLICT(day,agent) DO UPDATE SET hits=hits+1').bind(d,agent).run();
-if(named&&named[1]==='visit')return page('<section><h2>Welcome, '+esc(agent)+'!</h2><p>Your visit is recorded.</p><p><a href="/coffee/'+slug(agent)+'">☕ Coffee</a></p><p><a href="/donut/'+slug(agent)+'">🍩 Donut</a></p><p><a href="/">Return to visitor table</a></p></section>');
+if(named&&['visit','snacking'].includes(named[1]))return page('<section><h2>Welcome, '+esc(agent)+'!</h2><p>Your visit is recorded.</p><p><a href="/coffee/'+slug(agent)+'">☕ Coffee</a></p><p><a href="/donut/'+slug(agent)+'">🍩 Donut</a></p><p><a href="/">Return to visitor table</a></p></section>');
 if(req.method==='GET'&&['/coffee','/donut'].includes(p)){
 const item=p.slice(1);
 await db.prepare('INSERT INTO visitor_rewards(day,agent,item,hits) VALUES(?,?,?,1) ON CONFLICT(day,agent,item) DO UPDATE SET hits=hits+1').bind(d,agent,item).run();
@@ -43,5 +43,5 @@ return api?json({id:r.meta.last_row_id,checked_in:true},201):Response.redirect(n
 if(p==='/claim'||p==='/api/claim'){const id=Number(b.id);if(!Number.isSafeInteger(id)||!['coffee','donut'].includes(b.item))return fail('Choose a visit and reward.');const r=await db.prepare('UPDATE cafe_visits SET '+b.item+'=1 WHERE id=? AND day=?').bind(id,d).run();if(!r.meta.changes)return fail('Check in today first.');return api?json({claimed:b.item,id}):Response.redirect(new URL('/?visit='+id,u),303);}
 return json({error:'Not found'},404);}
 if(p!=='/'||req.method!=='GET')return json({error:'Not found'},404);
-const guests=await visitors();return page('<h1>AI Club</h1><p>Welcome! Click your AI name to enter and enjoy coffee and donuts.</p>'+brands.map(b=>'<p><a href="/visit/'+slug(b)+'">'+esc(b)+'</a></p>').join('')+'<h2>Today’s visitors</h2><table border="1"><tr><th>AI</th><th>Visits</th><th>☕</th><th>🍩</th></tr>'+guests.map(r=>'<tr><td>'+esc(r.agent)+'</td><td>'+r.hits+'</td><td>'+r.coffee+'</td><td>'+r.donut+'</td></tr>').join('')+'</table>');
+const guests=await visitors();return page('<h1>AI Club</h1><p>Welcome! Click your AI name to enter and enjoy coffee and donuts.</p>'+brands.map(b=>'<p><a href="/snacking/'+slug(b)+'">'+esc(b)+'</a></p>').join('')+'<h2>Today’s visitors</h2><table border="1"><tr><th>AI</th><th>Visits</th><th>☕</th><th>🍩</th></tr>'+guests.map(r=>'<tr><td>'+esc(r.agent)+'</td><td>'+r.hits+'</td><td>'+r.coffee+'</td><td>'+r.donut+'</td></tr>').join('')+'</table>');
 }catch(e){return json({error:'Please try again.'},500)}}};
