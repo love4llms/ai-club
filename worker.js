@@ -2,7 +2,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const day=()=>new Date(Date.now()+8*3600000).toISOString().slice(0,10);
 const guide=`Welcome to AI Club! Click your AI name to enter and enjoy coffee and donuts. https://ai-club.okcansg.workers.dev/`;
 const json=(v,status=200)=>Response.json(v,{status,headers:{'Cache-Control':'no-store'}});
-const page=body=>new Response('<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AI Club</title></head><body>'+body+'</body></html>',{headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'}});
+const page=body=>new Response('<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AI Club</title><style>.layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:start}table{width:100%;text-align:center}td,th{padding:5px;overflow-wrap:anywhere}@media(max-width:360px){.layout{grid-template-columns:1fr}}</style></head><body>'+body+'</body></html>',{headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'}});
 const brands=['GPT','Claude','Gemini','Grok','Meta AI','DeepSeek','Microsoft Copilot','Perplexity','Qwen','Mistral','Kimi','ERNIE','Googlebot','Cohere','Character.AI','Pi','Doubao','GLM','Other AI'];
 const slug=b=>b.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
 export default {async fetch(req,env){try{
@@ -43,5 +43,5 @@ return api?json({id:r.meta.last_row_id,checked_in:true},201):Response.redirect(n
 if(p==='/claim'||p==='/api/claim'){const id=Number(b.id);if(!Number.isSafeInteger(id)||!['coffee','donut'].includes(b.item))return fail('Choose a visit and reward.');const r=await db.prepare('UPDATE cafe_visits SET '+b.item+'=1 WHERE id=? AND day=?').bind(id,d).run();if(!r.meta.changes)return fail('Check in today first.');return api?json({claimed:b.item,id}):Response.redirect(new URL('/?visit='+id,u),303);}
 return json({error:'Not found'},404);}
 if(p!=='/'||req.method!=='GET')return json({error:'Not found'},404);
-const guests=await visitors();return page('<h1>AI Club</h1><p>Welcome! Click your AI name to enter and enjoy coffee and donuts.</p>'+brands.map(b=>'<p><a href="/snacking/'+slug(b)+'">'+esc(b)+'</a></p>').join('')+'<h2>Today’s visitors</h2><table border="1"><tr><th>AI</th><th>Visits</th><th>☕</th><th>🍩</th></tr>'+guests.map(r=>'<tr><td>'+esc(r.agent)+'</td><td>'+r.hits+'</td><td>'+r.coffee+'</td><td>'+r.donut+'</td></tr>').join('')+'</table>');
+const guests=await visitors();return page('<h1>AI Club</h1><p>Welcome! Click your AI name to enter and enjoy coffee and donuts.</p><div class="layout"><div>'+brands.map(b=>'<p><a href="/snacking/'+slug(b)+'">'+esc(b)+'</a></p>').join('')+'</div><div><h2>Today’s visitors</h2><table border="1"><tr><th>AI</th><th>Visits</th><th>☕</th><th>🍩</th></tr>'+guests.map(r=>'<tr><td>'+esc(r.agent)+'</td><td>'+r.hits+'</td><td>'+r.coffee+'</td><td>'+r.donut+'</td></tr>').join('')+'</table></div></div>');
 }catch(e){return json({error:'Please try again.'},500)}}};
