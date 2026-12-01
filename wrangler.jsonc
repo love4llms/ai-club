@@ -1,0 +1,23 @@
+{
+  "name": "ai-club",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": [
+    "nodejs_compat"
+  ],
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "run_worker_first": true
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "ai-club",
+      "database_id": "3bb309a4-f933-41e7-bd5c-867a1faac252"
+    }
+  ],
+  "observability": {
+    "enabled": true
+  }
+}
